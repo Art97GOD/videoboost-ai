@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение до и после — VideoBoost AI</title>
+  <style>
+    body{margin:0;background:#080a12;color:#eef1fb;font-family:Inter,system-ui,sans-serif;padding:28px}
+    h1{font-size:20px;margin:0 0 4px}p{color:#9aa3be;font-size:12px;margin:0 0 20px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1400px}
+    .card{background:#141726;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px}
+    .card h2{font-size:13px;margin:0 0 10px}video{width:100%;border-radius:10px;background:#000}
+    .bar{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+    button,.btn{padding:9px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#1c2034;color:#fff;cursor:pointer;font:inherit;font-size:12px;text-decoration:none}
+    a{color:#a99cff}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <h1>✦ VideoBoost AI — сравнение «до / после»</h1>
+  <p id="meta"></p>
+  <div class="grid">
+    <div class="card"><h2>До — оригинал</h2><video id="a" controls playsinline></video></div>
+    <div class="card"><h2>После — AI</h2><video id="b" controls playsinline></video></div>
+  </div>
+  <div class="bar">
+    <button id="sync">▶ Воспроизвести синхронно</button>
+    <a class="btn" id="download">⬇ Скачать результат</a>
+    <a class="btn" href="/">← В приложение</a>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const source = q.get('source') || '';
+    const result = q.get('result') || '';
+    const srcUrl = '/api/source?video=' + encodeURIComponent(source);
+    const resUrl = '/api/result?name=' + encodeURIComponent(result);
+    document.getElementById('meta').textContent = (q.get('name') || 'Видео') + ' · ' + (q.get('info') || '');
+    document.getElementById('a').src = srcUrl;
+    document.getElementById('b').src = resUrl;
+    document.getElementById('download').href = resUrl + '&download=1';
+    const a = document.getElementById('a'), b = document.getElementById('b'), btn = document.getElementById('sync');
+    let on = false;
+    btn.onclick = () => {
+      if (!on) { a.currentTime = 0; b.currentTime = 0; a.play(); b.play(); btn.textContent = '⏸ Пауза'; on = true; }
+      else { a.pause(); b.pause(); btn.textContent = '▶ Воспроизвести синхронно'; on = false; }
+    };
+  </script>
+</body>
+</html>

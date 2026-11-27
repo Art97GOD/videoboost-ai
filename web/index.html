@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VideoBoost AI — улучшение качества и плавности видео</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span>✦</span></div>
+      <div>
+        <h1>VideoBoost <em>AI</em></h1>
+        <p>Нейросетевое улучшение качества и плавности видео</p>
+      </div>
+    </div>
+    <div class="tools" id="toolBadges"></div>
+  </header>
+
+  <main class="layout">
+    <!-- Левая панель: настройки -->
+    <section class="panel settings">
+      <div class="section-title"><span class="num">1</span><h2>Исходное видео</h2></div>
+
+      <div class="source-row">
+        <select id="videoSelect" aria-label="Выбор видео"></select>
+        <button class="icon-btn" id="refreshVideos" title="Обновить список">⟳</button>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="video/*" hidden>
+        <div class="drop-icon">⬆</div>
+        <div><strong>Перетащите видео сюда</strong> или <button class="link-btn" id="browseBtn">выберите файл</button></div>
+        <small>MP4, MKV, MOV, AVI, WEBM — файл остаётся на вашем компьютере</small>
+      </div>
+
+      <div class="video-info" id="videoInfo"><span class="muted">Выберите видео, чтобы увидеть параметры</span></div>
+      <div class="player-wrap source-player hidden" id="sourceWrap">
+        <span class="tag">ОРИГИНАЛ</span>
+        <video id="sourceVideo" controls playsinline preload="metadata"></video>
+      </div>
+
+      <div class="section-title"><span class="num">2</span><h2>Пресет качества</h2></div>
+      <div class="presets" id="presets"></div>
+
+      <div class="section-title">
+        <span class="num">3</span><h2>Настройки</h2>
+        <button class="link-btn small" id="advancedToggle">Дополнительно ▾</button>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span>Модель улучшения</span>
+          <select id="model"></select>
+        </label>
+        <label class="field">
+          <span>Увеличение разрешения</span>
+          <select id="scale">
+            <option value="2">×2</option>
+            <option value="3">×3</option>
+            <option value="4">×4</option>
+            <option value="1">Без увеличения</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Плавность (FPS)</span>
+          <select id="fpsMultiplier">
+            <option value="1">Как было</option>
+            <option value="1.5">×1.5</option>
+            <option value="2">×2</option>
+            <option value="3">×3</option>
+            <option value="4">×4</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Модель RIFE</span>
+          <select id="rifeModel"></select>
+        </label>
+      </div>
+
+      <div class="advanced hidden" id="advanced">
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" id="esrganTta"><span><b>TTA для деталей</b><small>Ещё качественнее, но в 2–3 раза медленнее</small></span></label>
+          <label class="check"><input type="checkbox" id="rifeSpatialTta"><span><b>TTA пространственный</b><small>Лучше края движущихся объектов</small></span></label>
+          <label class="check"><input type="checkbox" id="rifeTemporalTta"><span><b>TTA временной</b><small>Меньше искажений при движении</small></span></label>
+          <label class="check"><input type="checkbox" id="rifeUhd"><span><b>UHD-режим RIFE</b><small>Для разрешения выше 1080p</small></span></label>
+          <label class="check"><input type="checkbox" id="denoise"><span><b>Шумоподавление Video</b><small>Для шумных/зернистых роликов</small></span></label>
+          <label class="check"><input type="checkbox" id="keepFrames"><span><b>Сохранить кадры</b><small>Промежуточные PNG в папке work</small></span></label>
+        </div>
+        <div class="field-grid">
+          <label class="field"><span>Итоговое разрешение</span>
+            <select id="finalScale">
+              <option value="0">Как после улучшения</option>
+              <option value="1">×1 (как исходник)</option>
+              <option value="2">×2</option>
+              <option value="3">×3</option>
+              <option value="4">×4</option>
+            </select>
+          </label>
+          <label class="field"><span>Качество кодирования (CRF)</span>
+            <select id="crf">
+              <option value="12">12 — почти без потерь</option>
+              <option value="14">14 — отличное</option>
+              <option value="16" selected>16 — высокое</option>
+              <option value="18">18 — хорошее</option>
+              <option value="21">21 — меньше файл</option>
+            </select>
+          </label>
+          <label class="field slider-field"><span>Резкость после AI: <b id="sharpnessVal">0.20</b></span>
+            <input type="range" id="sharpness" min="0" max="0.8" step="0.05" value="0.2">
+          </label>
+          <label class="field"><span>Скорость кодирования</span>
+            <select id="preset">
+              <option value="slow">slow (качество)</option>
+              <option value="medium">medium</option>
+              <option value="veryslow">veryslow (максимум)</option>
+              <option value="fast">fast</option>
+            </select>
+          </label>
+          <label class="field"><span>Начать с (сек)</span><input type="number" id="start" min="0" step="0.5" value="0"></label>
+          <label class="field"><span>Длительность (сек, 0 = всё)</span><input type="number" id="duration" min="0" step="0.5" value="0"></label>
+        </div>
+      </div>
+
+      <div class="estimate" id="estimate"></div>
+      <button class="primary-btn" id="startBtn"><span>✦</span> Улучшить видео</button>
+      <p class="footnote">Обработка выполняется локально. При первом запуске на CPU это может занять длительное время — на ПК с GPU всё намного быстрее.</p>
+    </section>
+
+    <!-- Правая панель: результат -->
+    <section class="panel result">
+      <div class="section-title result-head">
+        <span class="num">4</span><h2>Результат</h2>
+        <span class="status" id="jobStatus">Готов к работе</span>
+      </div>
+
+      <div class="empty" id="emptyState">
+        <div class="empty-icon">✧</div>
+        <h3>Здесь появится улучшенное видео</h3>
+        <p>Выберите ролик, настройте качество и нажмите «Улучшить видео».</p>
+        <div class="empty-steps"><span>AI-детализация ×2–×4</span><span>Интерполяция кадров RIFE</span><span>H.264 / AAC</span></div>
+      </div>
+
+      <div class="progress-block hidden" id="progressBlock">
+        <div class="progress-top"><span id="stageName">Подготовка…</span><b id="progressPct">0%</b></div>
+        <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-meta" id="progressMeta"></div>
+        <div class="progress-actions"><button class="ghost-btn danger" id="cancelBtn">Отменить</button></div>
+        <details class="log-details"><summary>Показать журнал обработки</summary><pre id="logBox"></pre></details>
+      </div>
+
+      <div class="result-block hidden" id="resultBlock">
+        <div class="compare-bar">
+          <button class="ghost-btn" id="compareToggle">◧ Сравнить «до / после»</button>
+          <button class="ghost-btn hidden" id="syncToggle">▶ Воспроизвести синхронно</button>
+        </div>
+        <div class="players" id="players">
+          <div class="player-wrap hidden" id="beforeWrap">
+            <span class="tag">ДО</span>
+            <video id="beforeVideo" controls playsinline preload="metadata"></video>
+          </div>
+          <div class="player-wrap" id="afterWrap">
+            <span class="tag accent">ПОСЛЕ · AI</span>
+            <video id="resultVideo" controls playsinline preload="metadata"></video>
+          </div>
+        </div>
+        <div class="result-actions">
+          <a class="primary-btn download" id="downloadBtn" href="#" download>⬇ Скачать видео</a>
+          <button class="ghost-btn" id="openBtn">Открыть в новой вкладке</button>
+          <button class="ghost-btn" id="comparePageBtn">Страница сравнения</button>
+          <span class="result-meta" id="resultMeta"></span>
+        </div>
+      </div>
+
+      <div class="section-title history-head"><h2>История обработок</h2><button class="link-btn small" id="clearHistory">Очистить вид</button></div>
+      <div class="history" id="history"></div>
+    </section>
+  </main>
+
+  <footer>VideoBoost AI · всё считается на вашем компьютере · видео не отправляется в интернет</footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

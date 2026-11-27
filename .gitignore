@@ -1,0 +1,29 @@
+# Портативные бинарники скачиваются setup-скриптами, в git не кладём
+bin/
+work/
+
+# Видео пользователя и результаты
+videos/
+results/
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4v
+
+# Служебные файлы установщика
+python_path.txt
+install_state.txt
+install_log.txt
+uninstall_log.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Прочее
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=VideoBoost AI
+Comment=Улучшение качества и плавности видео
+Exec=/usr/bin/env python3 "/home/qwerty/Рабочий стол/программа для улучшения качества видио /app.py"
+Path=/home/qwerty/Рабочий стол/программа для улучшения качества видио 
+Terminal=true
+Categories=AudioVideo;Video;
+StartupNotify=true
