@@ -1,19 +1,17 @@
 @echo off
 chcp 65001 >nul
-title VideoBoost AI - удаление
+title VideoBoost AI - uninstall
 cd /d "%~dp0"
 echo.
 echo ================================================================
-echo   VideoBoost AI - УДАЛЕНИЕ
+echo   VideoBoost AI - UNINSTALL
 echo.
-echo   Будут удалены: ярлыки, код приложения, инструменты из bin/,
-echo   служебные файлы и журналы.
+echo   Removes: shortcuts, app files, bin folder, service files.
 echo.
-echo   По умолчанию папки videos/ и results/ с вашими видео
-echo   НЕ удаляются — вам будет задан отдельный вопрос.
-echo   Python и Visual C++ останутся в системе.
+echo   Your videos/ and results/ folders are kept by default.
+echo   Python and Visual C++ are NOT removed.
 echo ================================================================
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1" %*
 echo.
 pause

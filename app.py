@@ -266,7 +266,23 @@ def init_job(video_key, settings):
 
 
 def job_public(job):
-    return {k: v for k, v in job.items() if k not in ("proc", "cancel")}
+    public = {k: v for k, v in job.items() if k not in ("proc", "cancel")}
+    started = job.get("started")
+    if started:
+        finished = job.get("finished")
+        elapsed = max(0.0, float((finished or time.time()) - started))
+        public["elapsed"] = round(elapsed, 1)
+        progress = float(job.get("progress") or 0.0)
+        if job.get("status") == "done":
+            public["eta"] = 0.0
+        elif 0 < progress < 100:
+            public["eta"] = round(elapsed / progress * (100.0 - progress), 1)
+        else:
+            public["eta"] = None
+    else:
+        public["elapsed"] = 0.0
+        public["eta"] = None
+    return public
 
 
 def log(job, line):

@@ -9,7 +9,27 @@ const state = {
   activeId: null,
   shownId: null,
   hiddenJobs: new Set(),
+  eta: null,
 };
+
+function fmtDuration(sec) {
+  if (sec === null || sec === undefined || !isFinite(sec)) return '—';
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return sec + ' с';
+  if (sec < 3600) return Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с';
+  return Math.floor(sec / 3600) + ' ч ' + Math.floor((sec % 3600) / 60) + ' мин';
+}
+
+function tickEta() {
+  if (!state.eta || state.eta.final || $('progressBlock').classList.contains('hidden')) return;
+  const passed = (Date.now() - state.eta.at) / 1000;
+  $('elapsedTime').textContent = 'Прошло: ' + fmtDuration(state.eta.elapsed + passed);
+  if (state.eta.total === null) {
+    $('etaTime').textContent = 'Осталось: рассчитываем…';
+  } else {
+    $('etaTime').textContent = 'Осталось: ~' + fmtDuration(Math.max(0, state.eta.total - passed));
+  }
+}
 
 const PRESETS = {
   cinema: {
@@ -236,6 +256,19 @@ function renderProgress(job) {
   $('stageName').textContent = job.stage || job.message || 'Обработка…';
   $('progressPct').textContent = Math.round(job.progress || 0) + '%';
   $('progressBar').style.width = (job.progress || 0) + '%';
+  state.eta = {
+    elapsed: Number(job.elapsed) || 0,
+    total: (job.eta === null || job.eta === undefined) ? null : Number(job.eta),
+    at: Date.now(),
+    final: ['done', 'error', 'cancelled'].includes(job.status),
+  };
+  if (state.eta.final) {
+    $('elapsedTime').textContent = 'Прошло: ' + fmtDuration(state.eta.elapsed);
+    $('etaTime').textContent = job.status === 'done'
+      ? 'Готово за ' + fmtDuration(state.eta.elapsed)
+      : 'Обработка остановлена';
+  }
+  tickEta();
   $('progressMeta').textContent = job.message || '';
   $('logBox').textContent = (job.log || []).slice(-45).join('\n');
   const timings = job.timings || {};
@@ -396,6 +429,7 @@ async function init() {
   applyPreset('cinema');
   pollJobs();
   setInterval(pollJobs, 1200);
+  setInterval(tickEta, 250);
   setInterval(() => { if (!state.activeId) loadVideos(); }, 15000);
 }
 

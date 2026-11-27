@@ -1,6 +1,6 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
+if not exist "%~dp0bin\realesrgan\realesrgan-ncnn-vulkan.exe" if exist "%~dp0FIX_ESRGAN.bat" call "%~dp0FIX_ESRGAN.bat" -quiet
 
 set "PY="
 if exist "%~dp0python_path.txt" set /p PY=<"%~dp0python_path.txt"
@@ -12,7 +12,7 @@ if not defined PY (
 )
 :found
 if not defined PY (
-  echo Python не найден. Сначала запустите ЗАПУСТИТЬ_1_РАЗ.bat
+  echo Python not found. Run the install .bat file first.
   pause
   exit /b 1
 )

@@ -1,32 +1,32 @@
 @echo off
 chcp 65001 >nul
-title VideoBoost AI - установка за один запуск
+title VideoBoost AI - install (run once)
 cd /d "%~dp0"
+if not exist "%~dp0bin\realesrgan\realesrgan-ncnn-vulkan.exe" if exist "%~dp0FIX_ESRGAN.bat" call "%~dp0FIX_ESRGAN.bat" -quiet
 echo.
 echo ================================================================
-echo   VideoBoost AI - УСТАНОВКА ЗА ОДИН ЗАПУСК
+echo   VideoBoost AI - INSTALL (RUN ONCE)
 echo.
-echo   Что будет установлено:
-echo     - Python 3.12 (если его ещё нет)
+echo   This will install:
+echo     - Python 3.12 (if missing)
 echo     - Visual C++ Redistributable
-echo     - FFmpeg, Real-ESRGAN, RIFE (модели нейросетей)
-echo     - ярлыки на рабочем столе и в меню "Пуск"
-echo     - сразу после установки откроется приложение
+echo     - FFmpeg, Real-ESRGAN, RIFE (~650 MB)
+echo     - shortcuts on Desktop and Start Menu
+echo     - the app will start automatically
 echo.
-echo   Нужно только подключение к интернету (~650 МБ).
-echo   Права администратора НЕ нужны.
+echo   Internet connection is required.
+echo   Administrator rights are NOT required.
 echo ================================================================
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install_once.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install_once.ps1" %*
 if errorlevel 1 (
   echo.
-  echo   УСТАНОВКА НЕ ЗАВЕРШЕНА.
-  echo   Откройте install_log.txt в папке программы, чтобы увидеть причину.
+  echo   INSTALL FAILED.
+  echo   Check install_log.txt in this folder for details.
 ) else (
   echo.
-  echo   УСТАНОВКА ЗАВЕРШЕНА.
-  echo   Приложение запускается автоматически: http://127.0.0.1:8000
-  echo   Позже его можно открыть через ярлык "VideoBoost AI".
+  echo   INSTALL COMPLETE.
+  echo   Open http://127.0.0.1:8000 if the browser did not open.
 )
 echo.
 pause
