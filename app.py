@@ -565,8 +565,8 @@ def process_job(job_id):
             if count_frames(up_dir) == 0:
                 raise RuntimeError("Real-ESRGAN не создал кадры — проверьте модель и Vulkan")
         else:
-            for f in frames_dir.glob("frame_*.png"):
-                shutil.copy2(f, up_dir / f.name)
+            for i, f in enumerate(sorted(frames_dir.glob("frame_*.png")), 1):
+                shutil.copy2(f, up_dir / f"{i:08d}.png")
             job["timings"]["upscale"] = 0.0
 
         # 3. RIFE — интерполяция кадров
@@ -930,6 +930,7 @@ btn.onclick=()=>{{if(!on){{a.currentTime=0;b.currentTime=0;a.play();b.play();btn
                     "rifeTemporalTta": bool(raw_settings.get("rifeTemporalTta", False)),
                     "rifeUhd": bool(raw_settings.get("rifeUhd", False)),
                     "denoise": bool(raw_settings.get("denoise", False)),
+                    "autoBright": bool(raw_settings.get("autoBright", True)),
                     "aiUpscale": bool(raw_settings.get("aiUpscale", True)),
                     "finalScale": max(0, min(4, int(raw_settings.get("finalScale", 0)))),
                     "sharpness": max(0.0, min(1.0, float(raw_settings.get("sharpness", 0.2)))),
