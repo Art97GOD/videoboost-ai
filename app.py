@@ -15,6 +15,7 @@ VideoBoost AI — локальное приложение для улучшен�
 from __future__ import annotations
 
 import fractions
+import hashlib
 import json
 import mimetypes
 import os
@@ -226,6 +227,47 @@ def output_fps(fps_text: str, multiplier: float) -> str:
         return str(round(float(fps_text.split("/")[0]) * multiplier, 4))
 
 
+def average_luma(video: Path) -> float:
+    """Средняя яркость видео (0..255) через ffmpeg, без внешних библиотек."""
+    if not FFMPEG or not video.is_file():
+        return 0.0
+    try:
+        cmd = [FFMPEG, "-v", "error", "-i", str(video),
+               "-vf", "fps=2,scale=16:16,format=gray", "-frames:v", "40",
+               "-f", "rawvideo", "-"]
+        raw = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             timeout=30, check=True).stdout
+        return round(sum(raw) / len(raw), 1) if raw else 0.0
+    except Exception:
+        return 0.0
+
+
+def bright_filter(luma: float) -> str | None:
+    """Подбирает мягкое осветление для очень тёмного исходника."""
+    if luma < 24:
+        return "eq=gamma=1.9:brightness=0.10:contrast=1.12"
+    if luma < 45:
+        return "eq=gamma=1.6:brightness=0.06:contrast=1.10"
+    if luma < 70:
+        return "eq=gamma=1.3:brightness=0.03:contrast=1.05"
+    return None
+
+
+def make_poster(video: Path, out: Path, seek: float = 0.4) -> bool:
+    """Создаёт JPEG-кадр, чтобы плеер не показывал чёрный экран до нажатия Play."""
+    if not FFMPEG or not video.is_file():
+        return False
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        cmd = [FFMPEG, "-y", "-v", "error", "-ss", str(seek), "-i", str(video),
+               "-frames:v", "1", "-q:v", "3", str(out)]
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=30, check=True)
+        return out.is_file() and out.stat().st_size > 100
+    except Exception:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Задачи
 # ---------------------------------------------------------------------------
@@ -252,6 +294,9 @@ def init_job(video_key, settings):
         "output": None,
         "outputName": None,
         "outputSize": None,
+        "poster": None,
+        "luma": None,
+        "brightened": False,
         "created": time.time(),
         "started": None,
         "finished": None,
@@ -448,6 +493,11 @@ def process_job(job_id):
     set_stage(job, "Анализ видео", 1, "Читаю параметры исходника…")
 
     info = probe(video_path)
+    job["luma"] = average_luma(video_path) if s.get("autoBright", True) else None
+    bright = bright_filter(job["luma"]) if job["luma"] is not None else None
+    job["brightened"] = bool(bright)
+    if bright:
+        log(job, f"Тёмное исходное видео (яркость {job['luma']}/255) — включаю осветление")
     fps_text = info["fpsText"]
     scale = int(s.get("scale", 2))
     mult = float(s.get("fpsMultiplier", 2))
@@ -473,6 +523,8 @@ def process_job(job_id):
         vf = []
         if s.get("denoise"):
             vf.append("hqdn3d=1.2:1.2:3:3")
+        if bright:
+            vf.append(bright)
         vf.append(f"fps={fps_text}")
         cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error"]
         if start > 0:
@@ -597,6 +649,10 @@ def process_job(job_id):
 
         if not out_path.exists() or out_path.stat().st_size < 1024:
             raise RuntimeError("FFmpeg не создал итоговый файл")
+
+        poster_name = out_path.stem + ".jpg"
+        if make_poster(out_path, RESULTS / poster_name):
+            job["poster"] = "/api/poster?name=" + urllib.parse.quote(poster_name)
 
         with jobs_lock:
             job["status"] = "done"
@@ -752,6 +808,26 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/result":
                 name = safe_name(query.get("name", ""))
                 self._serve_file(RESULTS / name, "video/mp4", download="download" in query)
+            elif path == "/api/poster":
+                if query.get("name"):
+                    target = RESULTS / safe_name(query["name"])
+                    if target.suffix.lower() != ".jpg":
+                        self._error("Неверный формат постера", 400)
+                        return
+                    self._serve_file(target, "image/jpeg", allow_range=False)
+                else:
+                    video = resolve_video(query.get("video", ""))
+                    if not video:
+                        self._error("Видео не найдено", 404)
+                        return
+                    key = hashlib.md5(str(video).encode("utf-8")).hexdigest()[:16]
+                    poster = WORK / "posters" / (key + ".jpg")
+                    if not poster.is_file() or poster.stat().st_mtime < video.stat().st_mtime:
+                        make_poster(video, poster)
+                    if not poster.is_file():
+                        self._error("Не удалось создать превью", 500)
+                        return
+                    self._serve_file(poster, "image/jpeg", allow_range=False)
             elif path == "/api/source":
                 video = resolve_video(query.get("video", ""))
                 if not video:

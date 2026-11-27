@@ -34,23 +34,23 @@ function tickEta() {
 const PRESETS = {
   cinema: {
     icon: '🎬', name: 'Кино / реальное видео', desc: '×2 детали, плавность ×2',
-    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, duration: 0 },
+    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   max: {
     icon: '💎', name: 'Максимум качества', desc: '×4 + TTA, долгая обработка',
-    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.25, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, duration: 0 },
+    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.25, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
   },
   anime: {
     icon: '🌸', name: 'Аниме / мультфильм', desc: 'модель animevideov3, ×4',
-    settings: { model: 'realesr-animevideov3', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, duration: 0 },
+    settings: { model: 'realesr-animevideov3', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   smooth: {
     icon: '🌊', name: 'Максимум плавности', desc: 'FPS ×4, лёгкое улучшение',
-    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, duration: 0 },
+    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   test: {
     icon: '⚡', name: 'Быстрый тест', desc: '3 секунды, ×2, без TTA',
-    settings: { model: 'realesr-animevideov3', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, duration: 3 },
+    settings: { model: 'realesr-animevideov3', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
   },
 };
 
@@ -201,6 +201,7 @@ function readSettings() {
     rifeTemporalTta: $('rifeTemporalTta').checked,
     rifeUhd: $('rifeUhd').checked,
     denoise: $('denoise').checked,
+    autoBright: $('autoBright').checked,
     keepFrames: $('keepFrames').checked,
     finalScale: Number($('finalScale').value),
     sharpness: Number($('sharpness').value),
@@ -283,9 +284,12 @@ function showResult(job) {
   $('progressBlock').classList.add('hidden');
   $('resultBlock').classList.remove('hidden');
   $('resultVideo').src = job.output;
+  $('resultVideo').poster = job.poster || '';
   $('beforeVideo').src = '/api/source?video=' + encodeURIComponent(job.videoKey);
+  $('beforeVideo').poster = '/api/poster?video=' + encodeURIComponent(job.videoKey);
   $('downloadBtn').href = job.output + '&download=1';
-  $('resultMeta').textContent = fmtSize(job.outputSize) + ' · ' + job.videoName;
+  $('resultMeta').textContent = fmtSize(job.outputSize) + ' · ' + job.videoName +
+    (job.brightened ? ' · осветлено' : '');
   $('openBtn').onclick = () => window.open(job.output, '_blank');
   const resultName = new URL(job.output, location.href).searchParams.get('name') || '';
   const compareUrl = '/static/compare.html?source=' + encodeURIComponent(job.videoKey) +
