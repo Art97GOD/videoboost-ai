@@ -108,7 +108,11 @@ def discover_esrgan_models():
             for param in sorted(folder.glob("*.param")):
                 if param.stem not in found:
                     found.append(param.stem)
-    preferred = ["realesrgan-x4plus", "realesr-animevideov3", "realesrgan-x4plus-anime"]
+    # Лёгкие модели animevideov3 идут первыми: на слабых GPU они в десятки раз быстрее.
+    preferred = [
+        "realesr-animevideov3-x2", "realesr-animevideov3-x3", "realesr-animevideov3-x4",
+        "realesrgan-x4plus", "realesrgan-x4plus-anime", "realesr-animevideov3",
+    ]
     found.sort(key=lambda name: (preferred.index(name) if name in preferred else len(preferred), name))
     return found or preferred
 
@@ -301,13 +305,18 @@ def average_luma(video: Path) -> float:
 
 
 def bright_filter(luma: float) -> str | None:
-    """Подбирает мягкое осветление для очень тёмного исходника."""
+    """Подбирает мягкое осветление для очень тёмного исходника.
+
+    Важно: используем curves, а не eq с brightness. Прибавка яркости (brightness)
+    поднимает и чёрный уровень — картинка становится мутной, «в белой дымке».
+    Кривая же оставляет чистый чёрный (0 -> 0), осветляя только полутона.
+    """
     if luma < 24:
-        return "eq=gamma=1.9:brightness=0.10:contrast=1.12"
+        return "curves=all='0/0 0.10/0.26 0.30/0.52 0.60/0.78 1/1'"
     if luma < 45:
-        return "eq=gamma=1.6:brightness=0.06:contrast=1.10"
+        return "curves=all='0/0 0.10/0.22 0.30/0.46 0.60/0.72 1/1'"
     if luma < 70:
-        return "eq=gamma=1.3:brightness=0.03:contrast=1.05"
+        return "curves=all='0/0 0.10/0.18 0.30/0.40 0.60/0.68 1/1'"
     return None
 
 
@@ -483,11 +492,14 @@ def run_command(job, cmd, stage, base, span, progress_dir=None, progress_total=N
                     last_pct = base + span * pct
                     set_stage(job, None, last_pct)
             else:
-                m = re.search(r"(\d+(?:\.\d+)?)%", line)
-                if m:
-                    pct = min(0.99, float(m.group(1)) / 100.0)
-                    last_pct = base + span * pct
-                    set_stage(job, None, last_pct)
+                # У ncnn-инструментов проценты в выводе относятся к пачке/плитке,
+                # а не ко всему ролику, поэтому общий прогресс считаем по числу кадров.
+                if progress_dir is None:
+                    m = re.search(r"(\d+(?:\.\d+)?)%", line)
+                    if m:
+                        pct = min(0.99, float(m.group(1)) / 100.0)
+                        last_pct = base + span * pct
+                        set_stage(job, None, last_pct)
         proc.wait()
     except Exception:
         terminate(proc)

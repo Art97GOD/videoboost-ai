@@ -35,11 +35,11 @@ function tickEta() {
 
 const PRESETS = {
   cinema: {
-    icon: '🎬', name: 'Кино / реальное видео', desc: '×2 детали, плавность ×2',
-    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    icon: '🎬', name: 'Кино / реальное видео', desc: '×2 детали, плавность ×2 — быстро',
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   max: {
-    icon: '💎', name: 'Максимум качества', desc: '×4 + TTA, долгая обработка',
+    icon: '💎', name: 'Максимум качества', desc: 'x4plus ×4 + TTA — очень медленно',
     settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.25, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
   },
   anime: {
@@ -48,7 +48,7 @@ const PRESETS = {
   },
   smooth: {
     icon: '🌊', name: 'Максимум плавности', desc: 'FPS ×4, лёгкое улучшение',
-    settings: { model: 'realesrgan-x4plus', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   test: {
     icon: '⚡', name: 'Быстрый тест', desc: '3 секунды, ×2, без TTA',
@@ -221,17 +221,35 @@ function updateEstimate() {
   const area = Math.max(0.2, (p.width * p.height) / (576 * 576));
   const trimDuration = s.duration > 0 ? Math.min(s.duration, p.duration) : p.duration;
   const frames = Math.round(p.frames * (trimDuration / (p.duration || 1)));
-  const esrgan = s.scale > 1 ? ({ 2: 9.6, 3: 14, 4: 20 }[s.scale] || 10) * area * (s.esrganTta ? 2.6 : 1) : 0;
+  // Условная «стоимость» модели относительно x4plus (замерено на слабом Intel UHD).
+  const modelCost = {
+    'realesrgan-x4plus': 1,
+    'realesrgan-x4plus-anime': 0.7,
+    'realesr-animevideov3-x2': 0.04,
+    'realesr-animevideov3-x3': 0.045,
+    'realesr-animevideov3-x4': 0.05,
+    'realesr-animevideov3': 0.05,
+  }[s.model] ?? 0.1;
+  const esrgan = s.scale > 1
+    ? 80 * modelCost * area * Math.pow(s.scale / 2, 2) * (s.esrganTta ? 2.6 : 1)
+    : 0;
   const ttaFactor = (s.rifeSpatialTta ? 1.7 : 1) * (s.rifeTemporalTta ? 1.7 : 1);
   const rife = s.fpsMultiplier > 1 ? 3.1 * (Math.pow(s.scale, 2) / 4) * area * ttaFactor * (s.fpsMultiplier - 1) * 0.55 : 0;
   const total = frames * (esrgan + rife) + 25;
-  $('estimate').innerHTML = `⏱ Ориентировочно <b>${fmtMinutes(total)}</b> на этом компьютере при обработке через CPU/Vulkan. ` +
-    `Кадров: ${frames}, разрешение ×${s.scale}, плавность ×${s.fpsMultiplier}. На Windows с мощным GPU всё значительно быстрее.`;
+  state.estimateSeconds = total;
+  const slow = modelCost > 0.5;
+  $('estimate').innerHTML = `⏱ Ориентировочно <b>${fmtMinutes(total)}</b> на этом компьютере. ` +
+    `Кадров: ${frames}, разрешение ×${s.scale}, плавность ×${s.fpsMultiplier}.` +
+    (slow ? ' <b>x4plus</b> — тяжёлая модель: на слабой видеокарте может идти очень долго, для пробы включите «Быстрый тест».' : '');
 }
 
 async function startJob() {
   const video = $('videoSelect').value;
   if (!video) { toast('Сначала выберите или загрузите видео', true); return; }
+  if (state.estimateSeconds && state.estimateSeconds > 1200) {
+    const ok = confirm(`Оценка времени: ${fmtMinutes(state.estimateSeconds)}. Это очень долго.\nЗапустить обработку всё равно?`);
+    if (!ok) return;
+  }
   try {
     const data = await api('/api/jobs', {
       method: 'POST',
