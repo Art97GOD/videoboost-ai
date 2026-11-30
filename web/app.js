@@ -12,12 +12,14 @@ const state = {
   eta: null,
 };
 
-function fmtDuration(sec) {
-  if (sec === null || sec === undefined || !isFinite(sec)) return '—';
-  sec = Math.max(0, Math.round(sec));
-  if (sec < 60) return sec + ' с';
-  if (sec < 3600) return Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с';
-  return Math.floor(sec / 3600) + ' ч ' + Math.floor((sec % 3600) / 60) + ' мин';
+function fmtDuration(value) {
+  if (value === null || value === undefined || !isFinite(value)) return '—';
+  const total = Math.max(0, Math.round(Number(value)));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 function tickEta() {
@@ -42,7 +44,7 @@ const PRESETS = {
   },
   anime: {
     icon: '🌸', name: 'Аниме / мультфильм', desc: 'модель animevideov3, ×4',
-    settings: { model: 'realesr-animevideov3', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   smooth: {
     icon: '🌊', name: 'Максимум плавности', desc: 'FPS ×4, лёгкое улучшение',
@@ -50,7 +52,7 @@ const PRESETS = {
   },
   test: {
     icon: '⚡', name: 'Быстрый тест', desc: '3 секунды, ×2, без TTA',
-    settings: { model: 'realesr-animevideov3', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
   },
 };
 
@@ -75,11 +77,6 @@ function fmtSize(bytes) {
   if (!bytes && bytes !== 0) return '—';
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' КБ';
   return (bytes / 1024 / 1024).toFixed(1) + ' МБ';
-}
-
-function fmtDuration(seconds) {
-  seconds = Math.round(seconds || 0);
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 function fmtMinutes(seconds) {
@@ -110,8 +107,9 @@ async function loadTools() {
     $('toolBadges').innerHTML = items.map(([name, ok]) =>
       `<span class="tool-pill"><span class="dot ${ok ? '' : 'off'}"></span>${name}</span>`
     ).join('');
-    fillSelect($('model'), state.tools.esrganModels, 'realesrgan-x4plus');
-    fillSelect($('rifeModel'), state.tools.rifeModels, 'rife-v4.6');
+    fillSelect($('model'), state.tools.esrganModels, state.tools.esrganModels[0]);
+    fillSelect($('rifeModel'), state.tools.rifeModels, state.tools.rifeModels[0]);
+    if (!state.tools.realesrgan) toast('Real-ESRGAN не найден — увеличение будет через FFmpeg', true);
     if (!state.tools.rife) toast('RIFE не найден — плавность будет через FFmpeg', true);
   } catch (e) { toast('Не удалось получить статус инструментов: ' + e.message, true); }
 }
@@ -182,10 +180,14 @@ function applyPreset(key) {
   Object.entries(s).forEach(([id, value]) => {
     const el = $(id);
     if (!el) return;
+    if (id === 'model' || id === 'rifeModel') {
+      if (!Array.from(el.options).some((option) => option.value === String(value))) return;
+    }
     if (el.type === 'checkbox') el.checked = !!value;
     else el.value = String(value);
   });
   $('sharpnessVal').textContent = Number(s.sharpness).toFixed(2);
+  $('start').value = String(s.start ?? 0);
   $('presets').querySelectorAll('.preset').forEach((b) => b.classList.toggle('active', b.dataset.preset === key));
   updateEstimate();
 }
@@ -355,12 +357,26 @@ function setupUpload() {
 }
 
 async function uploadFile(file) {
+  if (!file) return;
   toast('Загружаем ' + file.name + '…');
   try {
-    const data = await api('/api/upload?name=' + encodeURIComponent(file.name), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: file,
+    const data = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (event) => {
+        if (!event.lengthComputable) return;
+        const percent = Math.round((event.loaded / event.total) * 100);
+        toast(`Загружаем ${file.name}: ${percent}%`);
+      };
+      xhr.onload = () => {
+        let payload = {};
+        try { payload = JSON.parse(xhr.responseText || '{}'); } catch (_) { payload = {}; }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(payload);
+        else reject(new Error(payload.error || `HTTP ${xhr.status}`));
+      };
+      xhr.onerror = () => reject(new Error('Сетевая ошибка при загрузке'));
+      xhr.send(file);
     });
     await loadVideos();
     $('videoSelect').value = data.video;
