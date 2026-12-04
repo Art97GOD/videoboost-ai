@@ -34,25 +34,29 @@ function tickEta() {
 }
 
 const PRESETS = {
+  hair: {
+    icon: '💇', name: 'Волосы и текстуры', desc: '×4 AI + микрорезкость — виден каждый волосок',
+    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 1, rifeModel: 'rife-v4.6', finalScale: 2, crf: 12, sharpness: 0.5, detail: 0.6, preset: 'veryslow', esrganTta: true, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+  },
   cinema: {
     icon: '🎬', name: 'Кино / реальное видео', desc: '×2 детали, плавность ×2 — быстро',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, detail: 0.35, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   max: {
     icon: '💎', name: 'Максимум качества', desc: 'x4plus ×4 + TTA — очень медленно',
-    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.25, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.3, detail: 0.45, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
   },
   anime: {
     icon: '🌸', name: 'Аниме / мультфильм', desc: 'модель animevideov3, ×4',
-    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, detail: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   smooth: {
     icon: '🌊', name: 'Максимум плавности', desc: 'FPS ×4, лёгкое улучшение',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, detail: 0.3, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   test: {
     icon: '⚡', name: 'Быстрый тест', desc: '3 секунды, ×2, без TTA',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, detail: 0.3, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
   },
 };
 
@@ -187,6 +191,7 @@ function applyPreset(key) {
     else el.value = String(value);
   });
   $('sharpnessVal').textContent = Number(s.sharpness).toFixed(2);
+  $('detailVal').textContent = Number(s.detail ?? 0.35).toFixed(2);
   $('start').value = String(s.start ?? 0);
   $('presets').querySelectorAll('.preset').forEach((b) => b.classList.toggle('active', b.dataset.preset === key));
   updateEstimate();
@@ -207,6 +212,7 @@ function readSettings() {
     keepFrames: $('keepFrames').checked,
     finalScale: Number($('finalScale').value),
     sharpness: Number($('sharpness').value),
+    detail: Number($('detail').value),
     crf: Number($('crf').value),
     preset: $('preset').value,
     start: Number($('start').value) || 0,
@@ -450,6 +456,9 @@ function bind() {
   });
   $('sharpness').addEventListener('input', () => {
     $('sharpnessVal').textContent = Number($('sharpness').value).toFixed(2);
+  });
+  $('detail').addEventListener('input', () => {
+    $('detailVal').textContent = Number($('detail').value).toFixed(2);
   });
   $('clearHistory').addEventListener('click', () => {
     state.jobs.filter((j) => j.status !== 'running').forEach((j) => state.hiddenJobs.add(j.id));

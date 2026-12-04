@@ -805,15 +805,28 @@ def process_job(job_id):
             w = even(info["width"] * final_scale)
             h = even(info["height"] * final_scale)
             filters.append(f"scale={w}:{h}:flags=lanczos")
+        # Детализация: CAS подчёркивает микроконтраст (волоски, ткань, кожу)
+        # без грубых ореолов, а два unsharp разных радиусов возвращают
+        # мелкую текстуру после нейросети. Фильтры считаем в 4:4:4,
+        # чтобы не потерять цветовые переходы на тонких деталях.
         sharpness = float(s.get("sharpness", 0.2))
-        if sharpness > 0:
-            filters.append(f"unsharp=5:5:{sharpness}:5:5:0")
+        detail = float(s.get("detail", 0.35))
+        if sharpness > 0 or detail > 0:
+            filters.append("format=yuv444p")
+            if detail > 0:
+                filters.append(f"cas=strength={detail:.2f}")
+            if sharpness > 0:
+                filters.append(f"unsharp=5:5:{sharpness * 0.55:.3f}:5:5:0")
+                filters.append(f"unsharp=3:3:{sharpness * 0.85:.3f}:3:3:0")
         filters.append("format=yuv420p")
 
+        # tune film сохраняет зерно и мелкую текстуру при сжатии,
+        # tune animation — чистые контуры для аниме.
+        tune = "animation" if "anime" in model else "film"
         cmd += [
             "-vf", ",".join(filters),
             "-c:v", "libx264", "-preset", s.get("preset", "slow"),
-            "-crf", str(int(s.get("crf", 16))),
+            "-crf", str(int(s.get("crf", 16))), "-tune", tune,
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k",
             "-movflags", "+faststart", "-shortest",
         ]
@@ -1159,6 +1172,7 @@ btn.onclick=()=>{{if(!on){{a.currentTime=0;b.currentTime=0;a.play();b.play();btn
                     "aiUpscale": bool(raw_settings.get("aiUpscale", True)),
                     "finalScale": max(0, min(4, int(raw_settings.get("finalScale", 0)))),
                     "sharpness": max(0.0, min(1.0, float(raw_settings.get("sharpness", 0.2)))),
+                    "detail": max(0.0, min(1.0, float(raw_settings.get("detail", 0.35)))),
                     "crf": max(10, min(28, int(raw_settings.get("crf", 16)))),
                     "preset": preset,
                     "start": max(0.0, float(raw_settings.get("start", 0) or 0)),
