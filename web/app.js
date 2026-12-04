@@ -36,27 +36,27 @@ function tickEta() {
 const PRESETS = {
   hair: {
     icon: '💇', name: 'Волосы и текстуры', desc: '×4 AI + микрорезкость — виден каждый волосок',
-    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 1, rifeModel: 'rife-v4.6', finalScale: 2, crf: 12, sharpness: 0.5, detail: 0.6, preset: 'veryslow', esrganTta: true, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 1, rifeModel: 'rife-v4.6', finalScale: 2, crf: 12, sharpness: 0.5, detail: 0.6, tune: 'film', preset: 'veryslow', esrganTta: true, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   cinema: {
     icon: '🎬', name: 'Кино / реальное видео', desc: '×2 детали, плавность ×2 — быстро',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, detail: 0.35, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 15, sharpness: 0.2, detail: 0.35, tune: 'film', preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   max: {
     icon: '💎', name: 'Максимум качества', desc: 'x4plus ×4 + TTA — очень медленно',
-    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.3, detail: 0.45, preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesrgan-x4plus', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 12, sharpness: 0.3, detail: 0.45, tune: 'film', preset: 'veryslow', esrganTta: true, rifeSpatialTta: true, rifeTemporalTta: true, rifeUhd: true, denoise: false, autoBright: true, duration: 0 },
   },
   anime: {
     icon: '🌸', name: 'Аниме / мультфильм', desc: 'модель animevideov3, ×4',
-    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, detail: 0.2, preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x4', scale: 4, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 14, sharpness: 0.15, detail: 0.2, tune: 'animation', preset: 'slow', esrganTta: false, rifeSpatialTta: true, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   smooth: {
     icon: '🌊', name: 'Максимум плавности', desc: 'FPS ×4, лёгкое улучшение',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, detail: 0.3, preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 4, rifeModel: 'rife-v4.6', finalScale: 2, crf: 16, sharpness: 0.2, detail: 0.3, tune: 'film', preset: 'slow', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 0 },
   },
   test: {
     icon: '⚡', name: 'Быстрый тест', desc: '3 секунды, ×2, без TTA',
-    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, detail: 0.3, preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
+    settings: { model: 'realesr-animevideov3-x2', scale: 2, fpsMultiplier: 2, rifeModel: 'rife-v4.6', finalScale: 0, crf: 16, sharpness: 0.2, detail: 0.3, tune: 'film', preset: 'medium', esrganTta: false, rifeSpatialTta: false, rifeTemporalTta: false, rifeUhd: false, denoise: false, autoBright: true, duration: 3 },
   },
 };
 
@@ -213,6 +213,7 @@ function readSettings() {
     finalScale: Number($('finalScale').value),
     sharpness: Number($('sharpness').value),
     detail: Number($('detail').value),
+    tune: $('tune') ? $('tune').value : 'film',
     crf: Number($('crf').value),
     preset: $('preset').value,
     start: Number($('start').value) || 0,

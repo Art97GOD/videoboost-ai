@@ -821,8 +821,12 @@ def process_job(job_id):
         filters.append("format=yuv420p")
 
         # tune film сохраняет зерно и мелкую текстуру при сжатии,
-        # tune animation — чистые контуры для аниме.
-        tune = "animation" if "anime" in model else "film"
+        # tune animation — чистые контуры для аниме. Режим приходит из пресета:
+        # модель animevideov3 используется и для реального видео, поэтому
+        # определять по имени файла модели нельзя.
+        tune = str(s.get("tune") or "")
+        if tune not in ("film", "animation", "grain"):
+            tune = "animation" if "x4plus-anime" in str(s.get("model") or "") else "film"
         cmd += [
             "-vf", ",".join(filters),
             "-c:v", "libx264", "-preset", s.get("preset", "slow"),
@@ -1158,6 +1162,9 @@ btn.onclick=()=>{{if(!on){{a.currentTime=0;b.currentTime=0;a.play();b.play();btn
                 preset = str(raw_settings.get("preset") or "slow")
                 if preset not in ("ultrafast", "veryfast", "fast", "medium", "slow", "slower", "veryslow"):
                     preset = "slow"
+                tune = str(raw_settings.get("tune") or "film")
+                if tune not in ("film", "animation", "grain"):
+                    tune = "film"
                 settings = {
                     "model": model,
                     "scale": max(1, min(4, int(raw_settings.get("scale", 2)))),
@@ -1173,6 +1180,7 @@ btn.onclick=()=>{{if(!on){{a.currentTime=0;b.currentTime=0;a.play();b.play();btn
                     "finalScale": max(0, min(4, int(raw_settings.get("finalScale", 0)))),
                     "sharpness": max(0.0, min(1.0, float(raw_settings.get("sharpness", 0.2)))),
                     "detail": max(0.0, min(1.0, float(raw_settings.get("detail", 0.35)))),
+                    "tune": tune,
                     "crf": max(10, min(28, int(raw_settings.get("crf", 16)))),
                     "preset": preset,
                     "start": max(0.0, float(raw_settings.get("start", 0) or 0)),
